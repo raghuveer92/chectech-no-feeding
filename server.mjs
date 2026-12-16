@@ -60,7 +60,7 @@ function proxyApi(req, res, path) {
   };
   if (req.headers.authtoken) headers.authToken = req.headers.authtoken;
 
-  const upstream = httpRequest(new URL(path, backend), { method: 'GET', headers }, (response) => {
+  const upstream = httpRequest(new URL(path, backend), { method: req.method, headers }, (response) => {
     res.writeHead(response.statusCode || 502, {
       'Content-Type': response.headers['content-type'] || 'application/json',
       'Cache-Control': 'no-store',

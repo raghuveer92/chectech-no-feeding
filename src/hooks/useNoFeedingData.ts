@@ -211,9 +211,10 @@ export function useNoFeedingData() {
     error: intervalsError,
     refetch: refetchIntervals,
   } = useQuery({
-    queryKey: ['intervals'],
+    queryKey: ['intervals', selectedPo],
     queryFn: async ({ signal }) => {
       const res = await noFeedingService.getIntervals({
+        productionOrderNumber: selectedPo || undefined,
         size: 100,
         signal,
       });

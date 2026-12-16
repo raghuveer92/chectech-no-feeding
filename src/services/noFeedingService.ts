@@ -42,6 +42,7 @@ export interface GetAllocationsParams {
 export interface GetIntervalsParams {
   employeeId?: number;
   sessionId?: number;
+  productionOrderNumber?: string;
   from?: string;
   to?: string;
   page?: number;

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { History, AlertCircle, Info, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { History, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { NoFeedingIntervalResponse, NoFeedingWorkerResponse } from '../types/noFeeding.types';
 import { formatTime, formatDurationSeconds, getInitials, getAvatarColor } from '../utils/formatters';
 
@@ -21,22 +21,14 @@ export const NoFeedingHistoryCard: React.FC<NoFeedingHistoryCardProps> = ({
   errorMessage,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const [showActiveWorkersOnly, setShowActiveWorkersOnly] = useState(true);
   const pageSize = 5;
 
-  // Set of employee IDs and session IDs currently associated with the selected PO
-  const poEmployeeIds = new Set(workers.map((w) => w.employeeId));
-  const poSessionIds = new Set(workers.map((w) => w.sessionId));
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedPo]);
 
-  // Determine filtered intervals
-  const filteredIntervals = intervals.filter((item) => {
-    if (!selectedPo) return true;
-    if (showActiveWorkersOnly) {
-      // Filter to intervals associated with the sessions or employees currently active on this PO
-      return poSessionIds.has(item.sessionId) || poEmployeeIds.has(item.employeeId);
-    }
-    return true;
-  });
+  // Intervals are already filtered by productionOrderNumber at the API level.
+  const filteredIntervals = intervals;
 
   const totalPages = Math.ceil(filteredIntervals.length / pageSize) || 1;
   const startIndex = (currentPage - 1) * pageSize;
@@ -86,34 +78,6 @@ export const NoFeedingHistoryCard: React.FC<NoFeedingHistoryCardProps> = ({
           </div>
         )}
       </div>
-
-      {/* Backend API Limitation Banner */}
-      {selectedPo && (
-        <div className="bg-amber-50/70 border-b border-amber-200/60 px-5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-900">
-          <div className="flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-amber-900">
-                API Limitation: Intervals lack Production Order association
-              </p>
-              <p className="text-[11px] text-amber-800/90 mt-0.5 leading-relaxed">
-                The backend <code className="font-mono text-amber-950">/api/no-feeding/intervals</code> API does not support a{' '}
-                <code className="font-mono text-amber-950">productionOrderNumber</code> query filter.
-                {showActiveWorkersOnly
-                  ? ` Correlating records with active operators assigned to PO ${selectedPo}.`
-                  : ' Showing all global starvation interval records.'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowActiveWorkersOnly((prev) => !prev)}
-            className="text-[11px] font-semibold text-amber-900 hover:text-amber-950 bg-amber-100 hover:bg-amber-200/80 px-2.5 py-1 rounded-lg border border-amber-300/60 self-start sm:self-auto shrink-0 transition-colors"
-          >
-            {showActiveWorkersOnly ? 'Show All Intervals' : 'Filter by PO Operators'}
-          </button>
-        </div>
-      )}
 
       {/* Table */}
       <div className="overflow-x-auto flex-1">
@@ -176,7 +140,7 @@ export const NoFeedingHistoryCard: React.FC<NoFeedingHistoryCardProps> = ({
                     </p>
                     <p className="text-[11px] text-slate-400">
                       {selectedPo
-                        ? `No interval records found matching active operators on PO ${selectedPo}. Unrelated intervals are withheld per integration rules.`
+                        ? `No interval records found for PO ${selectedPo}.`
                         : 'No historical starvation intervals recorded in the database.'}
                     </p>
                   </div>

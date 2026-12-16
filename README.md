@@ -95,9 +95,8 @@ Cloud Functions deployment requires the Firebase project's Blaze plan. The brows
 
 As mandated by feature specification `T243`:
 
-1. **No Production Order filter on Intervals (`GET /api/no-feeding/intervals`):**
-   - **Limitation:** The backend `/intervals` endpoint does not accept a `productionOrderNumber` query parameter, and the `NoFeedingIntervalResponse` DTO only contains `{ id, sessionId, employeeId, lineProcessId, startTime, endTime, durationSeconds }` without `productionOrderNumber`.
-   - **Resolution:** When a PO is selected, the dashboard identifies active operators and sessions associated with that PO and filters interval records accordingly. A prominent notice and toggle button are provided so operators can inspect order-correlated intervals or all global records.
+1. **Production Order filter on Intervals (`GET /api/no-feeding/intervals`):**
+   - The dashboard sends the selected production order as the `productionOrderNumber` query parameter and displays the filtered response directly.
 2. **Missing Routing Group Names / Metadata:**
    - **Limitation:** The `ProcessRoutingGroup` backend entity only contains numeric IDs (`routingGroupId`, `upstreamProcessRoutingGroupId`, `parallelLineProcessIds`).
    - **Resolution:** The UI gracefully formats groups as `Routing Group #<id>`.

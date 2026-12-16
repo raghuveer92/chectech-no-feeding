@@ -1,47 +1,72 @@
 import axios, { AxiosInstance } from 'axios';
 
-// Storage keys for authToken
-export const AUTH_TOKEN_KEY = 'authToken';
-export const LEGACY_TOKEN_KEY = 'token';
+const SESSION_KEY = 'dashboardSession';
 
-/**
- * Get current authentication token from storage or environment.
- * Never hardcodes tokens in the codebase.
- */
-export function getAuthToken(): string {
-  if (typeof window === 'undefined') return '';
-  const storedToken = localStorage.getItem(AUTH_TOKEN_KEY) || 
-                      sessionStorage.getItem(AUTH_TOKEN_KEY) ||
-                      localStorage.getItem(LEGACY_TOKEN_KEY);
-  if (storedToken) return storedToken;
+interface LoginPayload {
+  userName: string;
+  password: string;
+}
 
-  const envToken = import.meta.env.VITE_AUTH_TOKEN;
-  if (envToken && typeof envToken === 'string' && envToken.trim() !== '') {
-    return envToken.trim();
+function findSessionToken(value: unknown, depth = 0): string {
+  if (depth > 3 || value === null || value === undefined) return '';
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (typeof value !== 'object') return '';
+
+  const record = value as Record<string, unknown>;
+  for (const key of ['authToken', 'accessToken', 'token', 'jwt']) {
+    const candidate = record[key];
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+  }
+
+  for (const key of ['data', 'result', 'session', 'user']) {
+    const nestedToken = findSessionToken(record[key], depth + 1);
+    if (nestedToken) return nestedToken;
   }
 
   return '';
 }
 
 /**
- * Set authentication token in localStorage.
+ * Get the session credential returned by the login endpoint.
  */
-export function setAuthToken(token: string): void {
+export function getSessionToken(): string {
+  if (typeof window === 'undefined') return '';
+  return sessionStorage.getItem(SESSION_KEY) || '';
+}
+
+export function setSessionToken(token: string): void {
   if (typeof window === 'undefined') return;
   if (token) {
-    localStorage.setItem(AUTH_TOKEN_KEY, token.trim());
-    window.dispatchEvent(new CustomEvent('auth-token-changed', { detail: token.trim() }));
+    sessionStorage.setItem(SESSION_KEY, token.trim());
+    window.dispatchEvent(new CustomEvent('auth-state-changed', { detail: true }));
   } else {
-    localStorage.removeItem(AUTH_TOKEN_KEY);
-    localStorage.removeItem(LEGACY_TOKEN_KEY);
-    window.dispatchEvent(new CustomEvent('auth-token-changed', { detail: '' }));
+    sessionStorage.removeItem(SESSION_KEY);
+    window.dispatchEvent(new CustomEvent('auth-state-changed', { detail: false }));
   }
+}
+
+export function logout(): void {
+  setSessionToken('');
 }
 
 // Determine baseURL
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://182.72.236.143:8082';
 // In development, if connecting through Vite proxy, baseURL can be relative or direct
-export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
+export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '') || '/';
+
+export async function login(credentials: LoginPayload): Promise<void> {
+  const response = await apiClient.post('/users/login', credentials);
+  if (response.data?.error === true || response.data?.code === '401') {
+    throw new Error(response.data?.message || 'Login failed. Please check your credentials.');
+  }
+  const sessionToken = findSessionToken(response.data);
+
+  if (!sessionToken) {
+    throw new Error('Login succeeded, but the server did not return a session credential.');
+  }
+
+  setSessionToken(sessionToken);
+}
 
 // Create centralized Axios client
 export const apiClient: AxiosInstance = axios.create({
@@ -53,12 +78,12 @@ export const apiClient: AxiosInstance = axios.create({
   },
 });
 
-// Request interceptor to attach authToken dynamically
+// Attach the credential returned by login to protected API requests.
 apiClient.interceptors.request.use(
   (config) => {
-    const token = getAuthToken();
-    if (token) {
-      config.headers['authToken'] = token;
+    const sessionToken = getSessionToken();
+    if (sessionToken) {
+      config.headers['authToken'] = sessionToken;
     }
     return config;
   },
@@ -75,7 +100,7 @@ apiClient.interceptors.response.use(
   },
   (error) => {
     if (error.response?.status === 401 || (error.response?.data && error.response.data.code === '401')) {
-      console.warn('Unauthorized request - check authToken permissions.');
+      logout();
     }
     return Promise.reject(error);
   }

@@ -95,7 +95,7 @@ export const RoutingGroupSummaryCard: React.FC<RoutingGroupSummaryCardProps> = (
             <AlertCircle className="w-5 h-5 text-rose-500 mx-auto mb-1" />
             <p className="font-medium">Failed to load group summary</p>
             <p className="text-slate-500 text-[11px] mt-0.5">
-              {errorMessage || 'Check backend connection or authToken permissions.'}
+              {errorMessage || 'Check backend connection or account permissions.'}
             </p>
           </div>
         ) : !summary && !routingGroupId ? (

@@ -7,6 +7,7 @@ import RoutingGroupSummaryCard from './components/RoutingGroupSummaryCard';
 import PartialAllocationsCard from './components/PartialAllocationsCard';
 import NoFeedingHistoryCard from './components/NoFeedingHistoryCard';
 import { useNoFeedingData } from './hooks/useNoFeedingData';
+import { API_BASE_URL } from './services/apiClient';
 import { ShieldAlert, Server } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -84,7 +85,7 @@ export const App: React.FC = () => {
       {/* Main Single-Screen Dashboard Layout */}
       <main className="flex-1 max-w-[1700px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-6">
         
-        {/* Unauthorized Notification Banner if token is missing or expired */}
+        {/* Unauthorized Notification Banner if the session is missing or expired */}
         {isUnauthorized && (
           <div className="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex items-center justify-between gap-4 text-xs text-amber-800 shadow-2xs animate-in fade-in">
             <div className="flex items-center gap-3">
@@ -94,7 +95,7 @@ export const App: React.FC = () => {
               <div>
                 <p className="font-semibold text-slate-900 text-sm">Authentication Required</p>
                 <p className="text-slate-600 mt-0.5">
-                  The backend responded with unauthorized access. Please configure an active <code className="font-mono text-amber-900 bg-amber-100/60 px-1 py-0.5 rounded">authToken</code> with <code className="font-mono text-amber-900 bg-amber-100/60 px-1 py-0.5 rounded">NoFeeding&gt;View</code> permission using the button in the header.
+                  Your session is missing or expired. Please sign in again using the Login button in the header. Your account must have <code className="font-mono text-amber-900 bg-amber-100/60 px-1 py-0.5 rounded">NoFeeding&gt;View</code> permission.
                 </p>
               </div>
             </div>
@@ -202,7 +203,7 @@ export const App: React.FC = () => {
         <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
           <div className="flex items-center gap-2">
             <Server className="w-3.5 h-3.5 text-slate-400" />
-            <span>Backend: <span className="font-mono text-slate-600">http://182.72.236.143:8082</span></span>
+            <span>Backend: <span className="font-mono text-slate-600">{API_BASE_URL}</span></span>
           </div>
           <div>
             <span>Chectech Manufacturing Execution System &bull; No Feeding Starvation Detection Engine</span>

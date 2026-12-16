@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { RefreshCw, Clock, KeyRound, ChevronDown } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { RefreshCw, Clock, UserRound, LogOut, ChevronDown, Search, X } from 'lucide-react';
 import { formatTime } from '../utils/formatters';
-import { getAuthToken } from '../services/apiClient';
-import AuthTokenModal from './common/AuthTokenModal';
+import { getSessionToken, logout } from '../services/apiClient';
+import LoginModal from './common/LoginModal';
 
 interface HeaderProps {
   selectedPo: string;
@@ -27,8 +27,43 @@ export const Header: React.FC<HeaderProps> = ({
   onManualRefresh,
   isFetching,
 }) => {
-  const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
-  const currentToken = getAuthToken();
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getSessionToken()));
+  const [isPoMenuOpen, setIsPoMenuOpen] = useState(false);
+  const [poSearch, setPoSearch] = useState('');
+  const poMenuRef = useRef<HTMLDivElement>(null);
+
+  const filteredPoOptions = useMemo(() => {
+    const query = poSearch.trim().toLowerCase();
+    if (!query) return poOptions;
+    return poOptions.filter((po) => po.toLowerCase().includes(query));
+  }, [poOptions, poSearch]);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (poMenuRef.current && !poMenuRef.current.contains(event.target as Node)) {
+        setIsPoMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  useEffect(() => {
+    if (!isPoMenuOpen) setPoSearch('');
+  }, [isPoMenuOpen]);
+
+  useEffect(() => {
+    const handleAuthStateChanged = () => setIsAuthenticated(Boolean(getSessionToken()));
+    window.addEventListener('auth-state-changed', handleAuthStateChanged);
+    return () => window.removeEventListener('auth-state-changed', handleAuthStateChanged);
+  }, []);
+
+  const handleLogout = () => {
+    logout();
+    onManualRefresh();
+  };
 
   return (
     <>
@@ -56,31 +91,100 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
 
-            {/* Right Controls: PO Filter, Last Updated, Auto Refresh, Refresh Button, Auth Token */}
+            {/* Right Controls: PO Filter, Last Updated, Auto Refresh, Refresh Button, Login */}
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               
-              {/* Production Order (PO) Filter Dropdown - Only filter on the screen */}
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs hover:border-slate-300 transition-colors">
+              {/* Production Order (PO) Filter with searchable type-ahead list */}
+              <div
+                ref={poMenuRef}
+                className="relative flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs hover:border-slate-300 transition-colors"
+              >
                 <label htmlFor="po-select" className="text-xs font-semibold text-slate-600 whitespace-nowrap">
                   PO:
                 </label>
-                <div className="relative">
-                  <select
-                    id="po-select"
-                    value={selectedPo}
-                    onChange={(e) => onSelectPo(e.target.value)}
-                    disabled={isLoadingPos}
-                    className="appearance-none bg-transparent text-xs font-medium text-slate-800 pr-6 pl-1 py-0.5 focus:outline-none cursor-pointer max-w-[180px] sm:max-w-[220px] truncate"
-                  >
-                    <option value="">-- All Production Orders --</option>
-                    {poOptions.map((po) => (
-                      <option key={po} value={po}>
-                        {po}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-0.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+                <button
+                  id="po-select"
+                  type="button"
+                  onClick={() => setIsPoMenuOpen((open) => !open)}
+                  disabled={isLoadingPos}
+                  aria-haspopup="listbox"
+                  aria-expanded={isPoMenuOpen}
+                  className="flex items-center gap-1 bg-transparent text-xs font-medium text-slate-800 pl-1 py-0.5 focus:outline-none cursor-pointer max-w-[180px] sm:max-w-[220px] disabled:cursor-wait disabled:opacity-60"
+                >
+                  <span className="truncate">
+                    {isLoadingPos ? 'Loading...' : selectedPo || '-- All Production Orders --'}
+                  </span>
+                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${isPoMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isPoMenuOpen && !isLoadingPos && (
+                  <div className="absolute right-0 top-full mt-2 z-50 w-[280px] sm:w-[340px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+                    <div className="border-b border-slate-100 p-2">
+                      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
+                        <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                        <input
+                          autoFocus
+                          type="search"
+                          value={poSearch}
+                          onChange={(event) => setPoSearch(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') setIsPoMenuOpen(false);
+                          }}
+                          placeholder="Type to search production orders..."
+                          className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400"
+                          aria-label="Search production orders"
+                        />
+                        {poSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setPoSearch('')}
+                            className="text-slate-400 hover:text-slate-600"
+                            aria-label="Clear production order search"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="max-h-72 overflow-y-auto py-1" role="listbox" aria-label="Production orders">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={!selectedPo}
+                        onClick={() => {
+                          onSelectPo('');
+                          setIsPoMenuOpen(false);
+                        }}
+                        className={`w-full px-3 py-2 text-left text-xs transition-colors hover:bg-blue-50 ${!selectedPo ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-700'}`}
+                      >
+                        -- All Production Orders --
+                      </button>
+
+                      {filteredPoOptions.map((po) => (
+                        <button
+                          key={po}
+                          type="button"
+                          role="option"
+                          aria-selected={selectedPo === po}
+                          onClick={() => {
+                            onSelectPo(po);
+                            setIsPoMenuOpen(false);
+                          }}
+                          className={`w-full px-3 py-2 text-left text-xs transition-colors hover:bg-blue-50 ${selectedPo === po ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-700'}`}
+                        >
+                          {po}
+                        </button>
+                      ))}
+
+                      {filteredPoOptions.length === 0 && (
+                        <p className="px-3 py-4 text-center text-xs text-slate-500">
+                          No production orders match “{poSearch}”.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Last Updated Timestamp */}
@@ -128,20 +232,20 @@ export const Header: React.FC<HeaderProps> = ({
                 />
               </button>
 
-              {/* Auth Token Button */}
+              {/* Login / Logout Button */}
               <button
                 type="button"
-                onClick={() => setIsTokenModalOpen(true)}
+                onClick={() => (isAuthenticated ? handleLogout() : setIsLoginModalOpen(true))}
                 className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-2 rounded-xl border transition-all ${
-                  currentToken
-                    ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                    : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                  isAuthenticated
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                    : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
                 }`}
-                title="Configure authToken"
+                title={isAuthenticated ? 'Sign out' : 'Sign in'}
               >
-                <KeyRound className="w-3.5 h-3.5" />
+                {isAuthenticated ? <LogOut className="w-3.5 h-3.5" /> : <UserRound className="w-3.5 h-3.5" />}
                 <span className="hidden md:inline">
-                  {currentToken ? 'Token Configured' : 'Set Token'}
+                  {isAuthenticated ? 'Logout' : 'Login'}
                 </span>
               </button>
 
@@ -150,11 +254,11 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </header>
 
-      {/* Auth Token Modal */}
-      <AuthTokenModal
-        isOpen={isTokenModalOpen}
-        onClose={() => setIsTokenModalOpen(false)}
-        onSaved={onManualRefresh}
+      {/* Login Modal */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onLoggedIn={onManualRefresh}
       />
     </>
   );

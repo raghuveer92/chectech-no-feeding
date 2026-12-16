@@ -115,7 +115,7 @@ export const PartialAllocationsCard: React.FC<PartialAllocationsCardProps> = ({
                     <AlertCircle className="w-5 h-5 text-rose-500" />
                     <p className="font-medium">Failed to load partial allocations</p>
                     <p className="text-slate-500 text-[11px] max-w-sm">
-                      {errorMessage || 'Check backend connection or authToken permissions.'}
+                      {errorMessage || 'Check backend connection or account permissions.'}
                     </p>
                   </div>
                 </td>

@@ -162,7 +162,7 @@ export const NoFeedingHistoryCard: React.FC<NoFeedingHistoryCardProps> = ({
                     <AlertCircle className="w-5 h-5 text-rose-500" />
                     <p className="font-medium">Failed to load starvation history</p>
                     <p className="text-slate-500 text-[11px] max-w-sm">
-                      {errorMessage || 'Check backend connection or authToken permissions.'}
+                      {errorMessage || 'Check backend connection or account permissions.'}
                     </p>
                   </div>
                 </td>

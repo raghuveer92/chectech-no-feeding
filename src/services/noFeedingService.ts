@@ -52,6 +52,7 @@ export interface GetIntervalsParams {
 
 export interface GetRoutingGroupsParams {
   lineProcessId?: number;
+  productionOrderNumber?: string;
   page?: number;
   size?: number;
   signal?: AbortSignal;

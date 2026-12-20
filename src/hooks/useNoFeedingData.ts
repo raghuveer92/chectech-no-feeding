@@ -102,10 +102,14 @@ export function useNoFeedingData() {
   });
 
   // 5. Fetch Routing Groups Metadata
-  const { data: routingGroupsResponse } = useQuery({
-    queryKey: ['routingGroups'],
+  const {
+    data: routingGroupsResponse,
+    refetch: refetchRoutingGroups,
+  } = useQuery({
+    queryKey: ['routingGroups', selectedPo],
     queryFn: async ({ signal }) => {
       const res = await noFeedingService.getRoutingGroups({
+        productionOrderNumber: selectedPo || undefined,
         size: 200,
         signal,
       });
@@ -160,8 +164,13 @@ export function useNoFeedingData() {
     allocations.forEach((a) => {
       if (a.routingGroupId) groupSet.add(a.routingGroupId);
     });
+    if (selectedPo) {
+      routingGroups.forEach((g) => {
+        if (g.routingGroupId) groupSet.add(g.routingGroupId);
+      });
+    }
     return Array.from(groupSet).sort((a, b) => a - b);
-  }, [workers, queues, allocations]);
+  }, [workers, queues, allocations, routingGroups, selectedPo]);
 
   // Update selected routing group ID if current one is not in relevant list
   useEffect(() => {
@@ -241,12 +250,14 @@ export function useNoFeedingData() {
     refetchWorkers();
     refetchQueues();
     refetchAllocations();
+    refetchRoutingGroups();
     if (activeRoutingGroupId) refetchSummary();
     refetchIntervals();
   }, [
     refetchWorkers,
     refetchQueues,
     refetchAllocations,
+    refetchRoutingGroups,
     refetchSummary,
     refetchIntervals,
     activeRoutingGroupId,

@@ -42,12 +42,14 @@ export interface NoFeedingWorkerResponse {
 
 export interface NoFeedingRoutingGroupResponse {
   routingGroupId: number;
+  processName?: string | null;
   upstreamProcessRoutingGroupId: number | null;
   parallelLineProcessIds: number[];
 }
 
 export interface NoFeedingQueueResponse {
   routingGroupId: number;
+  processName?: string | null;
   productionOrderNumber: string;
   availableBundles: number;
   lastUpdatedAt: string;        // ISO-8601 Date String
@@ -55,6 +57,7 @@ export interface NoFeedingQueueResponse {
 
 export interface NoFeedingAllocationResponse {
   routingGroupId: number;
+  processName?: string | null;
   productionOrderNumber: string;
   bundleNumber: string;
   employeeId: number;
@@ -77,6 +80,7 @@ export interface NoFeedingIntervalResponse {
 
 export interface NoFeedingSummaryResponse {
   routingGroupId: number;
+  processName?: string | null;
   productionOrderNumber?: string | null;
   totalActiveWorkers: number;
   workingWorkers: number;

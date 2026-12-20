@@ -211,6 +211,21 @@ export function useNoFeedingData() {
 
   const summary: NoFeedingSummaryResponse | null = summaryResponse?.data || null;
 
+  const routingGroupNames: Record<number, string> = useMemo(() => {
+    const names: Record<number, string> = {};
+    const register = (groupId?: number | null, processName?: string | null) => {
+      const trimmed = processName?.trim();
+      if (groupId && trimmed && !names[groupId]) {
+        names[groupId] = trimmed;
+      }
+    };
+    routingGroups.forEach((g) => register(g.routingGroupId, g.processName));
+    queues.forEach((q) => register(q.routingGroupId, q.processName));
+    allocations.forEach((a) => register(a.routingGroupId, a.processName));
+    if (summary) register(summary.routingGroupId, summary.processName);
+    return names;
+  }, [routingGroups, queues, allocations, summary]);
+
   // 7. Fetch Intervals (No Feeding History)
   const {
     data: intervalsResponse,
@@ -331,6 +346,7 @@ export function useNoFeedingData() {
 
     // Routing groups
     routingGroups,
+    routingGroupNames,
     relevantRoutingGroupIds,
     selectedRoutingGroupId: activeRoutingGroupId,
     setSelectedRoutingGroupId,

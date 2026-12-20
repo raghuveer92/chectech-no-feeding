@@ -5,6 +5,7 @@ import { formatTime, getInitials, getAvatarColor } from '../utils/formatters';
 
 interface PartialAllocationsCardProps {
   allocations: NoFeedingAllocationResponse[];
+  routingGroupNames: Record<number, string>;
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
@@ -12,6 +13,7 @@ interface PartialAllocationsCardProps {
 
 export const PartialAllocationsCard: React.FC<PartialAllocationsCardProps> = ({
   allocations,
+  routingGroupNames,
   isLoading,
   isError,
   errorMessage,
@@ -158,8 +160,13 @@ export const PartialAllocationsCard: React.FC<PartialAllocationsCardProps> = ({
                     <td className="py-3 px-4 text-xs font-mono font-medium text-slate-700">
                       {alloc.bundleNumber}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-600 font-semibold">
-                      Group #{alloc.routingGroupId}
+                    <td
+                      className="py-3 px-4 text-xs text-slate-600 font-semibold"
+                      title={`Group #${alloc.routingGroupId}`}
+                    >
+                      {alloc.processName?.trim() ||
+                        routingGroupNames[alloc.routingGroupId] ||
+                        `Group #${alloc.routingGroupId}`}
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-600 font-mono">
                       {alloc.productionOrderNumber}

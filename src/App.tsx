@@ -26,6 +26,7 @@ export const App: React.FC = () => {
     isFetchingAny,
 
     // Routing groups
+    routingGroupNames,
     relevantRoutingGroupIds,
     selectedRoutingGroupId,
     setSelectedRoutingGroupId,
@@ -137,6 +138,7 @@ export const App: React.FC = () => {
             <div className="flex-1">
               <SharedQueueCard
                 queues={queues}
+                routingGroupNames={routingGroupNames}
                 isLoading={isLoadingQueues}
                 isError={isErrorQueues}
                 errorMessage={
@@ -152,6 +154,7 @@ export const App: React.FC = () => {
                 summary={summary}
                 routingGroupId={selectedRoutingGroupId}
                 relevantGroupIds={relevantRoutingGroupIds}
+                routingGroupNames={routingGroupNames}
                 onSelectRoutingGroup={setSelectedRoutingGroupId}
                 productionOrderNumber={selectedPo}
                 isLoading={isLoadingSummary}
@@ -171,6 +174,7 @@ export const App: React.FC = () => {
           <div className="flex flex-col">
             <PartialAllocationsCard
               allocations={allocations}
+              routingGroupNames={routingGroupNames}
               isLoading={isLoadingAllocations}
               isError={isErrorAllocations}
               errorMessage={

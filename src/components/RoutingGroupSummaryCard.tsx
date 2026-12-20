@@ -7,6 +7,7 @@ interface RoutingGroupSummaryCardProps {
   summary: NoFeedingSummaryResponse | null;
   routingGroupId: number | null;
   relevantGroupIds: number[];
+  routingGroupNames: Record<number, string>;
   onSelectRoutingGroup: (id: number) => void;
   productionOrderNumber?: string;
   isLoading: boolean;
@@ -18,49 +19,58 @@ export const RoutingGroupSummaryCard: React.FC<RoutingGroupSummaryCardProps> = (
   summary,
   routingGroupId,
   relevantGroupIds,
+  routingGroupNames,
   onSelectRoutingGroup,
   productionOrderNumber,
   isLoading,
   isError,
   errorMessage,
 }) => {
+  const getGroupName = (gid: number) => routingGroupNames[gid]?.trim() || '';
+  const selectedGroupName =
+    summary?.processName?.trim() || (routingGroupId ? getGroupName(routingGroupId) : '');
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col h-full">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
-            <Layers className="w-4 h-4" />
+      <div className="px-5 py-4 border-b border-slate-100 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-rose-50 text-rose-600 shrink-0">
+              <Layers className="w-4 h-4" />
+            </div>
+            <h2 className="text-base font-bold text-slate-900 truncate">Routing Group Summary</h2>
           </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Routing Group Summary</h2>
-          </div>
+
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* If multiple routing groups are associated with this PO, let user select */}
-          {relevantGroupIds.length > 1 && (
-            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-xs">
-              {relevantGroupIds.map((gid) => (
+        {/* If multiple routing groups are associated with this PO, let user select */}
+        {relevantGroupIds.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+            {relevantGroupIds.map((gid) => {
+              const name = getGroupName(gid);
+              const label = name || `Group #${gid}`;
+              return (
                 <button
                   key={gid}
                   onClick={() => onSelectRoutingGroup(gid)}
-                  className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
+                  title={name ? `${name} (Group #${gid})` : `Group #${gid}`}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors whitespace-nowrap ${
                     routingGroupId === gid
                       ? 'bg-white text-slate-900 shadow-2xs'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  Group #{gid}
+                  {label}
                 </button>
-              ))}
-            </div>
-          )}
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live
-          </span>
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Body */}
@@ -69,8 +79,12 @@ export const RoutingGroupSummaryCard: React.FC<RoutingGroupSummaryCardProps> = (
         <div className="grid grid-cols-2 gap-3 pb-3 border-b border-slate-100 text-xs">
           <div>
             <span className="text-slate-400 block font-medium">Routing Group</span>
-            <span className="font-semibold text-slate-800 text-sm">
-              {routingGroupId ? `Routing Group #${routingGroupId}` : 'No group active'}
+            <span
+              className="font-semibold text-slate-800 text-sm block truncate"
+              title={routingGroupId ? `Routing Group #${routingGroupId}` : undefined}
+            >
+              {selectedGroupName ||
+                (routingGroupId ? `Routing Group #${routingGroupId}` : 'No group active')}
             </span>
           </div>
           <div>

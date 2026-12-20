@@ -5,6 +5,7 @@ import { formatTime } from '../utils/formatters';
 
 interface SharedQueueCardProps {
   queues: NoFeedingQueueResponse[];
+  routingGroupNames: Record<number, string>;
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
@@ -12,6 +13,7 @@ interface SharedQueueCardProps {
 
 export const SharedQueueCard: React.FC<SharedQueueCardProps> = ({
   queues,
+  routingGroupNames,
   isLoading,
   isError,
   errorMessage,
@@ -118,8 +120,13 @@ export const SharedQueueCard: React.FC<SharedQueueCardProps> = ({
                   key={`${q.routingGroupId}-${q.productionOrderNumber}-${idx}`}
                   className="hover:bg-slate-50/70 border-b border-slate-100 transition-colors"
                 >
-                  <td className="py-3 px-4 text-xs font-semibold text-slate-700">
-                    Routing Group #{q.routingGroupId}
+                  <td
+                    className="py-3 px-4 text-xs font-semibold text-slate-700"
+                    title={`Routing Group #${q.routingGroupId}`}
+                  >
+                    {q.processName?.trim() ||
+                      routingGroupNames[q.routingGroupId] ||
+                      `Routing Group #${q.routingGroupId}`}
                   </td>
                   <td className="py-3 px-4 text-xs text-slate-600 font-mono">
                     {q.productionOrderNumber}
